@@ -9,6 +9,7 @@
  *
  * Revision:
  * v1.0 - Initial design
+ * v1.1 - Register the Gray-coded pointers in their source clock domain before the clock domain crossing
  */
 `ifndef CDC_FIFO_BRAM
 `define CDC_FIFO_BRAM
@@ -75,7 +76,18 @@ module cdc_fifo_bram #(
     end: memory_read
 
     // transfer memory write address into read clock domain and memory read address into write clock domain
-    wire [ASIZE-1:0] memory_waddr_gray = memory_waddr ^ {1'b0, memory_waddr[ASIZE-1:1]};
+    // The Gray-coded addresses are registered in their own clock domain: a combinational Gray conversion can glitch
+    // when several binary bits change, and the other clock domain could sample such a glitch as an invalid address.
+    reg [ASIZE-1:0] memory_waddr_gray;
+    always @(posedge wclk, posedge wrst) begin: memory_waddr_gray_set
+        if (wrst) begin
+            memory_waddr_gray <= {ASIZE{1'b0}};
+        end else begin
+            memory_waddr_gray <= memory_waddr ^ {1'b0, memory_waddr[ASIZE-1:1]};
+        end
+    end: memory_waddr_gray_set
+
+    (* ASYNC_REG = "TRUE" *)
     reg [ASIZE-1:0] memory_waddr_gray_rclk [1:0]; // synchronizer chain: 2 FFs for each address bit
     always @(posedge rclk) begin: memory_waddr_gray_rclk_set
         memory_waddr_gray_rclk[1] <= memory_waddr_gray_rclk[0];
@@ -83,7 +95,16 @@ module cdc_fifo_bram #(
     end: memory_waddr_gray_rclk_set
     wire [ASIZE-1:0] memory_waddr_rclk;
 
-    wire [ASIZE-1:0] memory_raddr_gray = memory_raddr ^ {1'b0, memory_raddr[ASIZE-1:1]};
+    reg [ASIZE-1:0] memory_raddr_gray;
+    always @(posedge rclk, posedge rrst) begin: memory_raddr_gray_set
+        if (rrst) begin
+            memory_raddr_gray <= {ASIZE{1'b0}};
+        end else begin
+            memory_raddr_gray <= memory_raddr ^ {1'b0, memory_raddr[ASIZE-1:1]};
+        end
+    end: memory_raddr_gray_set
+
+    (* ASYNC_REG = "TRUE" *)
     reg [ASIZE-1:0] memory_raddr_gray_wclk [1:0]; // synchronizer chain: 2 FFs for each address bit
     always @(posedge wclk) begin: memory_raddr_gray_wclk_set
         memory_raddr_gray_wclk[1] <= memory_raddr_gray_wclk[0];
