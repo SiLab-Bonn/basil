@@ -1,8 +1,18 @@
 import functools
 import struct
 import warnings
-from typing import Callable, Iterable, Optional, Sequence, Union, Dict, Literal, Any, Tuple
 from types import ModuleType
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    Literal,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 np: Optional[ModuleType]
 try:
@@ -12,6 +22,7 @@ try:
 except ImportError:
     print("There was an numpy import error")
     np = None
+
 
 def _use_numpy_routines(container: Callable) -> bool:
     containerd = container([])
@@ -53,18 +64,16 @@ BINARY_HEADERS = Literal["ieee", "hp", "rs", "empty"]
 
 #: Valid datatype for binary block. See Python standard library struct module for more
 #: details.
-BINARY_DATATYPES = Literal[
-    "s", "b", "B", "h", "H", "i", "I", "l", "L", "q", "Q", "f", "d"
-]
+BINARY_DATATYPES = Literal["s", "b", "B", "h", "H", "i", "I", "l", "L", "q", "Q", "f", "d"]
 
 #: Valid output containers for storing the parsed binary data
 BINARY_CONTAINERS = Union[type, Callable]
 
 
 def parse_ieee_block_header(
-        block: Union[bytes, bytearray],
-        length_before_block: Optional[int] = None,
-        raise_on_late_block: bool = False,
+    block: Union[bytes, bytearray],
+    length_before_block: Optional[int] = None,
+    raise_on_late_block: bool = False,
 ) -> Tuple[int, int]:
     """Parse the header of a IEEE block.
 
@@ -102,21 +111,16 @@ def parse_ieee_block_header(
     begin = block.find(b"#")
     if begin < 0:
         raise ValueError(
-            'Could not find hash sign ("#") indicating the start of the block. '
-            "The block begins with %r" % block[:25]
+            'Could not find hash sign ("#") indicating the start of the block. The block begins with %r' % block[:25]
         )
-    length_before_block = (
-        DEFAULT_LENGTH_BEFORE_BLOCK
-        if length_before_block is None
-        else length_before_block
-    )
+    length_before_block = DEFAULT_LENGTH_BEFORE_BLOCK if length_before_block is None else length_before_block
     if begin > length_before_block:
         msg = (
-                  "The beginning of the block has been found at %d which "
-                  "is an unexpectedly large value. The actual block may "
-                  "have been missing a beginning marker but the block "
-                  "contained one:\n%s"
-              ) % (begin, repr(block[: begin + 25]))
+            "The beginning of the block has been found at %d which "
+            "is an unexpectedly large value. The actual block may "
+            "have been missing a beginning marker but the block "
+            "contained one:\n%s"
+        ) % (begin, repr(block[: begin + 25]))
         if raise_on_late_block:
             raise RuntimeError(msg)
         else:
@@ -124,7 +128,7 @@ def parse_ieee_block_header(
 
     try:
         # int(block[begin+1]) != int(block[begin+1:begin+2]) in Python 3
-        header_length = int(block[begin + 1: begin + 2], base=16)
+        header_length = int(block[begin + 1 : begin + 2], base=16)
     except ValueError:
         header_length = 0
 
@@ -134,7 +138,7 @@ def parse_ieee_block_header(
         # #3100DATA
         # 012345
 
-        if header_length == 10 and len(block[begin:]) < (2 ** 16) + 4:
+        if header_length == 10 and len(block[begin:]) < (2**16) + 4:
             # Detect an HP formatted block, which starts with "A"
             msg = (
                 "Header length in IEEE format was indicated as 0xA (10d) but the "
@@ -144,7 +148,7 @@ def parse_ieee_block_header(
             )
             raise ValueError(msg)
 
-        data_length = int(block[begin + 2: offset])
+        data_length = int(block[begin + 2 : offset])
 
     else:
         # #0DATA
@@ -153,15 +157,14 @@ def parse_ieee_block_header(
 
     return offset, data_length
 
+
 def from_binary_block(
-        block: Union[bytes, bytearray],
-        offset: int = 0,
-        data_length: Optional[int] = None,
-        datatype: BINARY_DATATYPES = "f",
-        is_big_endian: bool = False,
-        container: Callable[
-            [Iterable[Union[int, float]]], Sequence[Union[int, float]]
-        ] = list,
+    block: Union[bytes, bytearray],
+    offset: int = 0,
+    data_length: Optional[int] = None,
+    datatype: BINARY_DATATYPES = "f",
+    is_big_endian: bool = False,
+    container: Callable[[Iterable[Union[int, float]]], Sequence[Union[int, float]]] = list,
 ) -> Sequence[Union[int, float]]:
     """Convert a binary block into an iterable of numbers.
 

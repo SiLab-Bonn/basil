@@ -4,13 +4,14 @@
 # SiLab, Institute of Physics, University of Bonn
 # ------------------------------------------------------------
 #
-import pyvisa as visa
-import numpy as np
 import logging
 import time
 
-from basil.TL.TransferLayer import TransferLayer
+import numpy as np
+import pyvisa as visa
 from pyvisa.errors import VisaIOError
+
+from basil.TL.TransferLayer import TransferLayer
 from basil.utils.utils import log_exception
 
 # get the IterableType
@@ -43,9 +44,9 @@ class Visa(TransferLayer):
         """
         super(Visa, self).init()
         backend = self._init.get("backend", "")  # Empty string means std. backend (NI VISA)
-        self._use_binary_mode = self._init.get('binary_mode', False)
-        if self._init.get('enable_logging', False):
-            visa.log_to_screen(self._init.get('visa_log_level', logging.ERROR))
+        self._use_binary_mode = self._init.get("binary_mode", False)
+        if self._init.get("enable_logging", False):
+            visa.log_to_screen(self._init.get("visa_log_level", logging.ERROR))
         rm = visa.ResourceManager(backend)
         try:
             logger.info(
@@ -60,7 +61,8 @@ class Visa(TransferLayer):
             self._init["baud_rate"] = self._init.pop("baudrate")
 
         self._resource = rm.open_resource(
-            **{key: value for key, value in self._init.items() if key not in self.propagation_exception})
+            **{key: value for key, value in self._init.items() if key not in self.propagation_exception}
+        )
 
     def __enter__(self):
         self.init()
@@ -70,9 +72,17 @@ class Visa(TransferLayer):
         if exc_type is not None:
             if isinstance(exc_value, IterableType):
                 for e_type, e, e_trace in zip(exc_type, exc_value, traceback):
-                    log_exception(logger, "While handling communication with the lab device an error occurred.", exc_value=(e_type, e, e_trace))
+                    log_exception(
+                        logger,
+                        "While handling communication with the lab device an error occurred.",
+                        exc_value=(e_type, e, e_trace),
+                    )
             else:
-                log_exception(logger, "While handling communication with the lab device an error occurred.", exc_value=(exc_type, exc_value, traceback))
+                log_exception(
+                    logger,
+                    "While handling communication with the lab device an error occurred.",
+                    exc_value=(exc_type, exc_value, traceback),
+                )
         self.close()
         return False
 
@@ -107,16 +117,22 @@ class Visa(TransferLayer):
                     break
         elif self._use_binary_mode:
             # when providing the correct keyword arguments, this should allow for parsing of binary data and faster readout of multiple data
-            ret = self._resource.query_binary_values(data, datatype='f', container=np.ndarray, is_big_endian=False,)
+            ret = self._resource.query_binary_values(
+                data,
+                datatype="f",
+                container=np.ndarray,
+                is_big_endian=False,
+            )
         else:
             ret = self._resource.query(data)
         return ret
 
-    def query_binary(self, data, data_type='f', max_tries=10000, data_points=0):
-        ''' Use a dedicated handler to query binary data from the device. This could speed up acquiring large datasets.'''
+    def query_binary(self, data, data_type="f", max_tries=10000, data_points=0):
+        """Use a dedicated handler to query binary data from the device. This could speed up acquiring large datasets."""
         # TODO: merge this into query()
         if self._resource.read_termination == "":
             logger.warning("query_binary() is not supported for this device.")
             return self.query(data, max_tries)
-        return self._resource.query_binary_values(data, datatype=data_type, container=np.ndarray, is_big_endian=False,
-                                                  data_points=data_points)
+        return self._resource.query_binary_values(
+            data, datatype=data_type, container=np.ndarray, is_big_endian=False, data_points=data_points
+        )

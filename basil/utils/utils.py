@@ -6,8 +6,8 @@
 #
 
 import fileinput
-import os.path
 import logging as logging_util
+import os.path
 from array import array
 
 import git
@@ -29,18 +29,18 @@ def logging(fn):
 
 def log_exception(logger: logging_util.Logger, msg, *args, level=logging_util.ERROR, e=None, **kwargs):
     """
-            Convenience method for logging an ERROR with exception information.
-            """
+    Convenience method for logging an ERROR with exception information.
+    """
     if not (isinstance(e, Exception) or e is None):
         raise TypeError("e must be an instance of Exception or None")
-    if isinstance(logger, logging_util.Logger):
+    if not isinstance(logger, logging_util.Logger):
         raise TypeError("logger must be an instance of logging.Logger")
 
-    reraise = kwargs.pop('reraise', False)
+    reraise = kwargs.pop("reraise", False)
     if reraise and e is None:
         raise ValueError("reraise=True requires e to be set")
 
-    exc_info = kwargs.pop('exc_info', True)
+    exc_info = kwargs.pop("exc_info", True)
     if exc_info and e is not None:
         exc_info = e
     logger.log(level, msg, *args, exc_info=exc_info, **kwargs)
@@ -53,8 +53,9 @@ def basil_config():
     """Convenience method for setting up the logging module for use with basil.
     Could be used from the main script of the particular application.
     """
-    logging.basicConfig(level=logging_util.INFO,
-                        format="%(asctime)s - %(name)s - [%(levelname)-8s] (%(threadName)-10s) %(message)s")
+    logging.basicConfig(
+        level=logging_util.INFO, format="%(asctime)s - %(name)s - [%(levelname)-8s] (%(threadName)-10s) %(message)s"
+    )
 
 
 def lsbits(b):
@@ -78,7 +79,7 @@ def bitarray_to_byte_array(bitarr):
     # current instance on silab is using np.fromstring; but this should not make any difference!
     bs = np.frombuffer(ba.tobytes(), dtype=np.uint8)  # byte padding happens here, bitarray.tobytes()
     bs = (bs * hex_conversion(0x0202020202) & 0x010884422010) % 1023
-    return array('B', bs.astype(np.uint8))
+    return array("B", bs.astype(np.uint8))
 
 
 def get_si_tcp(rel_path=""):

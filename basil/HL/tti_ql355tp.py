@@ -34,7 +34,9 @@ class ttiQl355tp(HardwareLayer):
 
     @property
     def id_name(self):
-        return "{vendor},{device},0,{version}".format(vendor=self._init["vendor_key"], device=self._init["device_key"], version=self.version)
+        return "{vendor},{device},0,{version}".format(
+            vendor=self._init["vendor_key"], device=self._init["device_key"], version=self.version
+        )
 
     def reinit(self):
         self._intf.init()
@@ -64,7 +66,6 @@ class ttiQl355tp(HardwareLayer):
         elif isinstance(channel, int):
             cmd = "OP%d %d" % (channel, int(on))
         self.write(cmd)
-
 
     def get_name(self):
         return self.ask("*IDN?")

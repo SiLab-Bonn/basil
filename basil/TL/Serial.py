@@ -5,9 +5,10 @@
 # ------------------------------------------------------------
 #
 import logging
+import struct
+
 import numpy as np
 import serial
-import struct
 
 from basil.TL.TransferLayer import TransferLayer
 
@@ -43,7 +44,8 @@ class Serial(TransferLayer):
             self._init["baudrate"] = self._init.pop("baud_rate")
 
         self._port = serial.Serial(
-            **{key: value for key, value in self._init.items() if key not in ("read_termination", "write_termination")})
+            **{key: value for key, value in self._init.items() if key not in ("read_termination", "write_termination")}
+        )
 
     def close(self):
         super(Serial, self).close()
@@ -76,10 +78,13 @@ class Serial(TransferLayer):
         self.write(data)
         return self._readline()
 
-    def query_binary(self, data, data_type='f', max_tries=10000, data_points=0):
+    def query_binary(self, data, data_type="f", max_tries=10000, data_points=0):
         if self._port.inWaiting():
-            logger.warning("Found %d bytes in the input buffer of interface %s which will be flushed",
-                           self._port.inWaiting(), self.name)
+            logger.warning(
+                "Found %d bytes in the input buffer of interface %s which will be flushed",
+                self._port.inWaiting(),
+                self.name,
+            )
             self._port.flushInput()
         self.write(data)
         return self._read_binary_line(data_type, data_points)
@@ -104,15 +109,16 @@ class Serial(TransferLayer):
 
         return data
 
-    def _read_binary_line(self, datatype='f', data_points=0):
+    def _read_binary_line(self, datatype="f", data_points=0):
         data = self._read_raw()
         # should convert the data if necessary
         try:
-           from pyvisa.util import parse_ieee_block_header, from_binary_block
-           logger.debug("Found pyVISA module.")
+            from pyvisa.util import from_binary_block, parse_ieee_block_header
+
+            logger.debug("Found pyVISA module.")
         except ImportError:
             logger.debug("Missed pyvisa module. Will try the alternative implementation.", exc_info=True)
-            from ..utils.DataConverter import parse_ieee_block_header, from_binary_block
+            from ..utils.DataConverter import from_binary_block, parse_ieee_block_header
         offset, data_length = parse_ieee_block_header(data)
 
         # allow support for instruments that do not report the block length
@@ -131,12 +137,13 @@ class Serial(TransferLayer):
             expected_length = offset + data_length
 
         if data_length is not None and data_length > 0 and expected_length > len(data):
-           # read one more byte here for the expected termination string.
-           data.extend(self._port.read(expected_length - len(data)+1))
+            # read one more byte here for the expected termination string.
+            data.extend(self._port.read(expected_length - len(data) + 1))
 
         parsed_data = from_binary_block(data, offset, data_length, datatype, False, container=np.array)
-        if not data.endswith(b'\n'):
-            res = self._read_raw()
+        if not data.endswith(b"\n"):
+            # ignored here the possibility of further data within the stream -> drop the remant of the byte stream
+            _ = self._read_raw()
         try:
             if parsed_data.shape[0] > 1:
                 return parsed_data
@@ -150,7 +157,7 @@ class Serial(TransferLayer):
 
     def _readline(self):  # http://stackoverflow.com/questions/16470903/pyserial-2-6-specify-end-of-line-in-readline
         data = self._read_raw()
-        return data.decode('utf-8', errors='ignore')
+        return data.decode("utf-8", errors="ignore")
 
     def __enter__(self):
         self.init()

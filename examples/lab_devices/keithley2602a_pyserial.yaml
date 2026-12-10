@@ -18,4 +18,3 @@ hw_drivers:
     interface: Serial
     init:
       device: Keithley 2602a
-

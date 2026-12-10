@@ -12,12 +12,7 @@ from yaml import BaseLoader, load, scanner
 from basil.HL.RegisterHardwareLayer import HardwareLayer
 
 # SCPI command mandatory by IEEE 488.2
-_scpi_ieee_488_2 = {
-    'clear': '*CLS',
-    'reset': '*RST',
-    'trigger': '*TRG',
-    'get_name': '*IDN?'
-}
+_scpi_ieee_488_2 = {"clear": "*CLS", "reset": "*RST", "trigger": "*TRG", "get_name": "*IDN?"}
 
 
 class scpi(HardwareLayer):
@@ -54,7 +49,7 @@ class scpi(HardwareLayer):
 
     @property
     def has_error_queue(self):
-        '''Whether or not device has an error queue which could be be read with the available commands.'''
+        """Whether or not device has an error queue which could be be read with the available commands."""
         return self._scpi_error_available
 
     @property
@@ -80,34 +75,36 @@ class scpi(HardwareLayer):
         self._formatting_enabled = False
         self._scpi_binary_enabled = False
         self._scpi_error_available = True
-        device_description = os.path.join(os.path.dirname(__file__),
-                                          self._init['device'].lower().replace(" ", "_") + '.yaml')
-        self._logger = logging.getLogger(__name__).getChild(self._init.get('device', 'scpi'))
+        device_description = os.path.join(
+            os.path.dirname(__file__), self._init["device"].lower().replace(" ", "_") + ".yaml"
+        )
+        self._logger = logging.getLogger(__name__).getChild(self._init.get("device", "scpi"))
         try:
-            with open(device_description, 'r') as in_file:
+            with open(device_description, "r") as in_file:
                 self._scpi_commands.update(load(in_file, Loader=BaseLoader))
         except scanner.ScannerError:
             raise RuntimeError(
-                'Parsing error for ' + self._init['device'] + ' device description in file ' + device_description)
+                "Parsing error for " + self._init["device"] + " device description in file " + device_description
+            )
         except IOError:
-            raise RuntimeError('Cannot find a device description for ' + self._init['device'] + '. Consider adding it!')
-        if 'identifier' in self._scpi_commands and self._scpi_commands['identifier']:
+            raise RuntimeError("Cannot find a device description for " + self._init["device"] + ". Consider adding it!")
+        if "identifier" in self._scpi_commands and self._scpi_commands["identifier"]:
             name = self.get_name()
-            if self._scpi_commands['identifier'] not in name:
-                raise RuntimeError('Wrong device description (' + self._init['device'] + ') loaded for ' + name)
+            if self._scpi_commands["identifier"] not in name:
+                raise RuntimeError("Wrong device description (" + self._init["device"] + ") loaded for " + name)
         # Device specific query return value formatting
-        if '__scpi_query_fmt' in self._scpi_commands:
-            self._scpi_query_fmt = self._scpi_commands.pop('__scpi_query_fmt')
+        if "__scpi_query_fmt" in self._scpi_commands:
+            self._scpi_query_fmt = self._scpi_commands.pop("__scpi_query_fmt")
         # Check if we want to enable formatting from the init
-        if 'enable_formatting' in self._init and self._init['enable_formatting']:
+        if "enable_formatting" in self._init and self._init["enable_formatting"]:
             self.enable_formatting()
 
         # Device commands using binary data to return
-        self._scpi_binary_commands = self._scpi_commands.pop('__scpi_binary_commands', None)
-        if self._init.get('enable_binary_commands', False):
+        self._scpi_binary_commands = self._scpi_commands.pop("__scpi_binary_commands", None)
+        if self._init.get("enable_binary_commands", False):
             self.enable_binary_query()
         # Enable the devices error queue if available
-        if self._init.get('enable_errors', False):
+        if self._init.get("enable_errors", False):
             self.enable_error_queue()
 
     def __getattr__(self, name):
@@ -117,8 +114,8 @@ class scpi(HardwareLayer):
             channel = kwargs.pop("channel", None)
 
             # some devices could use a binary stream to transmit data
-            binary_stream = kwargs.pop('binary_enabled', False)
-            binary_data_points = kwargs.pop('data_points', 1)
+            binary_stream = kwargs.pop("binary_enabled", False)
+            binary_data_points = kwargs.pop("data_points", 1)
             try:
                 command = (
                     self._scpi_commands["channel %s" % channel][name]
@@ -128,25 +125,30 @@ class scpi(HardwareLayer):
             except Exception:
                 raise ValueError("SCPI command %s is not defined for device %s" % (name, self.name))
 
-            name_split = name.split('_', 1)
-            if len(name_split) == 2 and name_split[0] == 'set' and len(args) == 1 and not kwargs:
-                eff_cmd = command + ' ' + str(args[0])
+            name_split = name.split("_", 1)
+            if len(name_split) == 2 and name_split[0] == "set" and len(args) == 1 and not kwargs:
+                eff_cmd = command + " " + str(args[0])
                 # print(eff_cmd)
                 self._intf.write(eff_cmd)
-            elif len(name_split) == 2 and name_split[0] == 'get' and not args and not kwargs:
+            elif len(name_split) == 2 and name_split[0] == "get" and not args and not kwargs:
                 # should be backwards compatible as one explicit keyword argument needs to be provided to enable this
                 # addition
                 try:
                     if binary_stream and self._scpi_binary_enabled and name in self._scpi_binary_commands:
-                        res = self._intf.query_binary(command, data_type=self._scpi_binary_commands[name]['datatype'], data_points=binary_data_points)
+                        res = self._intf.query_binary(
+                            command,
+                            data_type=self._scpi_binary_commands[name]["datatype"],
+                            data_points=binary_data_points,
+                        )
                     else:
                         res = self._intf.query(command)
                 except TypeError:
                     print(self._scpi_binary_commands)
                     raise
-                if self.has_formatting and self._formatting_enabled and name in self._scpi_query_fmt['fmt_method']:
-                    res = self._scpi_query_fmt['fmt_method'][name].format(
-                        *res.strip().split(self._scpi_query_fmt['fmt_sep']))
+                if self.has_formatting and self._formatting_enabled and name in self._scpi_query_fmt["fmt_method"]:
+                    res = self._scpi_query_fmt["fmt_method"][name].format(
+                        *res.strip().split(self._scpi_query_fmt["fmt_sep"])
+                    )
                 return res
             elif len(name_split) >= 1 and not args and not kwargs:
                 self._intf.write(command)
@@ -163,17 +165,21 @@ class scpi(HardwareLayer):
         if not self.has_formatting:
             raise AttributeError(
                 "No formatting specified for {}! Specify formatting by adding '__scpi_query_fmt' in the device description yaml".format(
-                    self._init['device']))
+                    self._init["device"]
+                )
+            )
         self._formatting_enabled = True
 
     def disable_formatting(self):
         self._formatting_enabled = False
 
     def enable_binary_query(self):
-        '''Enables binary query if specified in device description'''
+        """Enables binary query if specified in device description"""
         if not self.has_binary_command:
-            raise AttributeError("No binary query specified for {}! Specify formatting by adding "
-                                 "'__scpi_binary_commands' in the device description yaml".format(self._init['device']))
+            raise AttributeError(
+                "No binary query specified for {}! Specify formatting by adding "
+                "'__scpi_binary_commands' in the device description yaml".format(self._init["device"])
+            )
         self._scpi_binary_enabled = True
 
     def disable_binary_query(self):
@@ -183,27 +189,28 @@ class scpi(HardwareLayer):
         self._scpi_binary_enabled = False
 
     def enable_error_queue(self):
-        '''Enables error queue if specified in device description'''
+        """Enables error queue if specified in device description"""
         # check for the availability of the error queue commands (the right one for both cases)
-        if 'clear_errors' not in self._scpi_commands:
+        if "clear_errors" not in self._scpi_commands:
             self._scpi_error_available = False
 
-        if 'get_n_errors' not in self._scpi_commands:
+        if "get_n_errors" not in self._scpi_commands:
             self._scpi_error_available = False
 
-        if 'load_error' in self._scpi_commands:
-            if 'get_error_code' not in self._scpi_commands:
+        if "load_error" in self._scpi_commands:
+            if "get_error_code" not in self._scpi_commands:
                 self._scpi_error_available = False
-            elif 'get_error_message' not in self._scpi_commands:
+            elif "get_error_message" not in self._scpi_commands:
                 self._scpi_error_available = False
-            elif 'get_error_severity' not in self._scpi_commands:
+            elif "get_error_severity" not in self._scpi_commands:
                 self._scpi_error_available = False
-            elif 'get_error_node' not in self._scpi_commands:
+            elif "get_error_node" not in self._scpi_commands:
+
                 def internal_node(*args):
-                    return 'UNDEFINED'
+                    return "UNDEFINED"
 
-                setattr(self, 'get_error_node', internal_node)
-        elif 'get_error_code' not in self._scpi_commands:
+                setattr(self, "get_error_node", internal_node)
+        elif "get_error_code" not in self._scpi_commands:
             self._scpi_error_available = False
 
     def disable_error_queue(self):
@@ -223,7 +230,7 @@ class scpi(HardwareLayer):
         assert "get_n_errors" in self._scpi_commands
         temp_result = self.get_n_errors()
         assert isinstance(temp_result, str)
-        return int(float(temp_result.strip('\n')))
+        return int(float(temp_result.strip("\n")))
 
     def drain_error_queue(self, raise_error=False):
         """
@@ -251,17 +258,18 @@ class scpi(HardwareLayer):
             elif "get_error_code" in self._scpi_commands:
                 next_error = self.get_error_code()
                 if isinstance(next_error, str):
-                    err_code, err_msg = next_error.split(',')
+                    err_code, err_msg = next_error.split(",")
                 elif isinstance(next_error, bytes):
                     try:
-                        err_code, err_msg = next_error.decode('utf-8').split(',')
+                        err_code, err_msg = next_error.decode("utf-8").split(",")
                     except UnicodeDecodeError:
                         self._logger.error("Decoding of the error message failed.", exc_info=True)
                         err_code = 999999
                         err_msg = "BASIL ERROR: Decoding of the error message failed."
                 else:
-                    self._logger.error("Unxepcted type {} for answer on error deque request.".format(type(next_error)),
-                                       exc_info=True)
+                    self._logger.error(
+                        "Unxepcted type {} for answer on error deque request.".format(type(next_error)), exc_info=True
+                    )
                     err_code = 999999
                     err_msg = "BASIL ERROR: Unexpected type for error message."
 
@@ -272,26 +280,30 @@ class scpi(HardwareLayer):
 
             if err_severity == 40:
                 logging.getLogger(__name__).fatal(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg))
+                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
+                )
                 if raise_error:
                     raise RuntimeError(err_code, err_msg)
 
             elif err_severity == 30:
                 logging.getLogger(__name__).error(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg))
+                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
+                )
                 if raise_error:
                     raise RuntimeError(err_code, err_msg)
             elif err_severity == 20:
                 logging.getLogger(__name__).warning(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg))
+                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
+                )
                 if raise_error:
                     raise RuntimeWarning(err_code, err_msg)
             else:
                 logging.getLogger(__name__).info(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg))
+                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
+                )
 
     def identify_device(self):
         answer = self.get_name()
-        if self._scpi_commands['identifier'] not in answer:
+        if self._scpi_commands["identifier"] not in answer:
             raise ValueError("The identified device '%s'n is not the requested one: '%s'", answer, self.id_name)
         return answer
