@@ -1,16 +1,15 @@
 import functools
+import logging
 import struct
 import warnings
 from types import ModuleType
 from typing import (
     Any,
     Callable,
-    Dict,
     Iterable,
     Literal,
     Optional,
     Sequence,
-    Tuple,
     Union,
 )
 
@@ -20,7 +19,7 @@ try:
 
     np = numpy
 except ImportError:
-    print("There was an numpy import error")
+    logging.getLogger(__name__).warning("There was an numpy import error")
     np = None
 
 
@@ -31,7 +30,7 @@ def _use_numpy_routines(container: Callable) -> bool:
 
 DEFAULT_LENGTH_BEFORE_BLOCK = 25
 
-_converters: Dict[str, Callable[[str], Any]] = {
+_converters: dict[str, Callable[[str], Any]] = {
     "s": str,
     "b": functools.partial(int, base=2),
     "c": ord,
@@ -74,7 +73,7 @@ def parse_ieee_block_header(
     block: Union[bytes, bytearray],
     length_before_block: Optional[int] = None,
     raise_on_late_block: bool = False,
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     """Parse the header of a IEEE block.
 
     Definite Length Arbitrary Block:
@@ -194,9 +193,9 @@ def from_binary_block(
     if data_length is None or data_length < 0:
         data_length = len(block) - offset
 
-    element_length = struct.calcsize(datatype)
-    array_length = int(data_length / element_length)
     endianess = ">" if is_big_endian else "<"
+    element_length = struct.calcsize(endianess + datatype)
+    array_length = data_length // element_length
 
     if _use_numpy_routines(container):
         assert np  # for typing

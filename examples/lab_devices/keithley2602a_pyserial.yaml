@@ -10,8 +10,6 @@ transfer_layer:
       rtscts: True
       exclusive: False
 
-
-
 hw_drivers:
   - name: SMU
     type: scpi

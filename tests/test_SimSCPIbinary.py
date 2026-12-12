@@ -6,7 +6,13 @@ import yaml
 
 from basil.dut import Dut
 
-test_ascii_stream = "7.50743E-08,7.48907E-08,7.51024E-08,7.52273E-08,7.50416E-08,7.52534E-08,7.51035E-08,7.51142E-08,7.50377E-08,7.50383E-08,7.52236E-08,7.51461E-08,7.48099E-08,7.52440E-08,7.48978E-08,7.52257E-08,7.52558E-08,7.50827E-08,7.47307E-08,7.54547E-08,7.50775E-08,7.50997E-08,7.49254E-08,7.50603E-08,7.51198E-08,7.51688E-08,7.49996E-08,7.52538E-08,7.50843E-08,7.52863E-08,7.51728E-08,7.50796E-08,7.51795E-08,7.49799E-08,7.50695E-08,7.52655E-08,7.50175E-08,7.51024E-08,7.48423E-08,7.50621E-08"
+test_ascii_stream = (
+    "7.50743E-08,7.48907E-08,7.51024E-08,7.52273E-08,7.50416E-08,7.52534E-08,7.51035E-08,7.51142E-08,"
+    "7.50377E-08,7.50383E-08,7.52236E-08,7.51461E-08,7.48099E-08,7.52440E-08,7.48978E-08,7.52257E-08,"
+    "7.52558E-08,7.50827E-08,7.47307E-08,7.54547E-08,7.50775E-08,7.50997E-08,7.49254E-08,7.50603E-08,"
+    "7.51198E-08,7.51688E-08,7.49996E-08,7.52538E-08,7.50843E-08,7.52863E-08,7.51728E-08,7.50796E-08,"
+    "7.51795E-08,7.49799E-08,7.50695E-08,7.52655E-08,7.50175E-08,7.51024E-08,7.48423E-08,7.50621E-08"
+)
 
 k2602def_yaml = os.path.join(os.path.dirname(__file__), "test_keithley_binary.yaml")
 
@@ -31,7 +37,18 @@ hw_drivers:
         enable_binary_commands: true
         binary_mode: true
 '''
-test_binary_stream = b"#0\x00\x00\x00`\x11't>\x00\x00\x00\xc0s\x1at>\x00\x00\x00@\x00)t>\x00\x00\x00\x00\x961t>\x00\x00\x00\xc0\xd2$t>\x00\x00\x00`a3t>\x00\x00\x00 \x13)t>\x00\x00\x00\xe0\xcf)t>\x00\x00\x00\x80\x8d$t>\x00\x00\x00\x00\x98$t>\x00\x00\x00\x00U1t>\x00\x00\x00\xe0\x01,t>\x00\x00\x00\xe0\xe5\x14t>\x00\x00\x00\xa0\xbb2t>\x00\x00\x00\x80\xf1\x1at>\x00\x00\x00\xc0x1t>\x00\x00\x00@\x8b3t>\x00\x00\x00@\xa6't>\x00\x00\x00`u\x0ft>\x00\x00\x00`5At>\x00\x00\x00\x00J't>\x00\x00\x00\x00\xd0(t>\x00\x00\x00\x00\xd6\x1ct>\x00\x00\x00\x00\x1c&t>\x00\x00\x00`2*t>\x00\x00\x00`\x90-t>\x00\x00\x00\x80\xf0!t>\x00\x00\x00\xa0g3t>\x00\x00\x00\x80\xc1't>\x00\x00\x00 \xa45t>\x00\x00\x00\xa0\xd7-t>\x00\x00\x00\xa0o't>\x00\x00\x00 M.t>\x00\x00\x00`\x94 t>\x00\x00\x00`\xbd&t>\x00\x00\x00 54t>\x00\x00\x00 +#t>\x00\x00\x00@\x00)t>\x00\x00\x00@ \x17t>\x00\x00\x00`;&t>\n"
+test_binary_stream = (
+    b"#0\x00\x00\x00`\x11't>\x00\x00\x00\xc0s\x1at>\x00\x00\x00@\x00)t>\x00\x00\x00\x00\x961t>"
+    b"\x00\x00\x00\xc0\xd2$t>\x00\x00\x00`a3t>\x00\x00\x00 \x13)t>\x00\x00\x00\xe0\xcf)t>"
+    b"\x00\x00\x00\x80\x8d$t>\x00\x00\x00\x00\x98$t>\x00\x00\x00\x00U1t>\x00\x00\x00\xe0\x01,t>"
+    b"\x00\x00\x00\xe0\xe5\x14t>\x00\x00\x00\xa0\xbb2t>\x00\x00\x00\x80\xf1\x1at>\x00\x00\x00\xc0x1t>"
+    b"\x00\x00\x00@\x8b3t>\x00\x00\x00@\xa6't>\x00\x00\x00`u\x0ft>\x00\x00\x00`5At>"
+    b"\x00\x00\x00\x00J't>\x00\x00\x00\x00\xd0(t>\x00\x00\x00\x00\xd6\x1ct>\x00\x00\x00\x00\x1c&t>"
+    b"\x00\x00\x00`2*t>\x00\x00\x00`\x90-t>\x00\x00\x00\x80\xf0!t>\x00\x00\x00\xa0g3t>"
+    b"\x00\x00\x00\x80\xc1't>\x00\x00\x00 \xa45t>\x00\x00\x00\xa0\xd7-t>\x00\x00\x00\xa0o't>"
+    b"\x00\x00\x00 M.t>\x00\x00\x00`\x94 t>\x00\x00\x00`\xbd&t>\x00\x00\x00 54t>\x00\x00\x00 +#t>"
+    b"\x00\x00\x00@\x00)t>\x00\x00\x00@ \x17t>\x00\x00\x00`;&t>\n"
+)
 
 
 expected_test_result = [
@@ -102,7 +119,6 @@ class TestSimScpiBinary(unittest.TestCase):
         _orig_read_raw = self._orig_read_raw
 
         def write(message):
-            print("THIS IS A WRITE TEST!")
             # Intercept the format configuration command
             if "FORMAT.DATA" in message.upper():
                 if "BIN" in message.upper() or "REAL" in message.upper():

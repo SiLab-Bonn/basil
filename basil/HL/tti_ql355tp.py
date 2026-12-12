@@ -124,7 +124,17 @@ class ttiQl355tp(HardwareLayer):
         return answer
 
     def close(self):
+        """
+        Closes the TTI device with respect to the Basil framework.
+
+        .. caution::
+           Closing the Basil by using this method, will switch all TTI outputs and therefore the setup off.
+
+        """
         # make sure all the outputs are off and the device is set back to local mode
+        from warnings import warn
+
+        warn("Closing the TTI device will switch all outputs and therefore the setup off.")
         self.set_enable(0, channel="ALL")
         self.write("LOCAL")
         super(ttiQl355tp, self).close()

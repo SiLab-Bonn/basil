@@ -18,17 +18,6 @@ _scpi_ieee_488_2 = {"clear": "*CLS", "reset": "*RST", "trigger": "*TRG", "get_na
 class scpi(HardwareLayer):
     """Implement Standard Commands for Programmable Instruments (SCPI)."""
 
-    # this could break the code; CHECK: whether slots here will break the module.
-    # __slots__ = [
-    #     '_scpi_commands',
-    #     '_scpi_query_fmt',
-    #     '_formatting_enabled',
-    #     '_scpi_binary_enabled',
-    #     '_scpi_error_available',
-    #     '_scpi_binary_commands',
-    #     '_logger'
-    # ]
-
     @property
     def has_formatting(self):
         """Whether or not device has SCPI query formatting specified in device description"""
@@ -65,7 +54,8 @@ class scpi(HardwareLayer):
     def __init__(self, intf, conf):
         super(scpi, self).__init__(intf, conf)
         self._logger = logging.getLogger(__name__)
-        # CHECK: used for what?
+        # stores additional information for commands support by the binary implementation, e.g. the datatypes to expect
+        # from a query.
         self._scpi_binary_commands = {}
 
     def init(self):
@@ -127,24 +117,16 @@ class scpi(HardwareLayer):
 
             name_split = name.split("_", 1)
             if len(name_split) == 2 and name_split[0] == "set" and len(args) == 1 and not kwargs:
-                eff_cmd = command + " " + str(args[0])
-                # print(eff_cmd)
-                self._intf.write(eff_cmd)
+                self._intf.write(command + " " + str(args[0]))
             elif len(name_split) == 2 and name_split[0] == "get" and not args and not kwargs:
-                # should be backwards compatible as one explicit keyword argument needs to be provided to enable this
-                # addition
-                try:
-                    if binary_stream and self._scpi_binary_enabled and name in self._scpi_binary_commands:
-                        res = self._intf.query_binary(
-                            command,
-                            data_type=self._scpi_binary_commands[name]["datatype"],
-                            data_points=binary_data_points,
-                        )
-                    else:
-                        res = self._intf.query(command)
-                except TypeError:
-                    print(self._scpi_binary_commands)
-                    raise
+                if binary_stream and self._scpi_binary_enabled and name in self._scpi_binary_commands:
+                    res = self._intf.query_binary(
+                        command,
+                        data_type=self._scpi_binary_commands[name]["datatype"],
+                        data_points=binary_data_points,
+                    )
+                else:
+                    res = self._intf.query(command)
                 if self.has_formatting and self._formatting_enabled and name in self._scpi_query_fmt["fmt_method"]:
                     res = self._scpi_query_fmt["fmt_method"][name].format(
                         *res.strip().split(self._scpi_query_fmt["fmt_sep"])
@@ -245,10 +227,9 @@ class scpi(HardwareLayer):
         # assumed that it return both error_code and message
         #
         if not self.has_error_queue:
-            logging.getLogger(__name__).warning("Device {} does not have an error queue".format(self.name))
+            self._logger.warning("Device {} does not have an error queue".format(self.name))
             return
         while self.fetch_n_errors() > 0:
-            # need to verify the implementation:
             if "load_error" in self._scpi_commands:
                 self.load_error()
                 err_code = self.get_error_code()
@@ -278,29 +259,17 @@ class scpi(HardwareLayer):
             else:
                 raise AttributeError("No error queue available for device {}".format(self.name))
 
-            if err_severity == 40:
-                logging.getLogger(__name__).fatal(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
-                )
-                if raise_error:
-                    raise RuntimeError(err_code, err_msg)
+            # severity + 10 is necessary to map the severity values to the python log levels.
+            self._logger.log(
+                "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg),
+                level=err_severity + 10,
+            )
 
-            elif err_severity == 30:
-                logging.getLogger(__name__).error(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
-                )
-                if raise_error:
+            if raise_error:
+                if err_severity > 20:
                     raise RuntimeError(err_code, err_msg)
-            elif err_severity == 20:
-                logging.getLogger(__name__).warning(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
-                )
-                if raise_error:
+                elif err_severity == 20:
                     raise RuntimeWarning(err_code, err_msg)
-            else:
-                logging.getLogger(__name__).info(
-                    "Device {} at node {} with code {}: {}".format(self.name, err_node, err_code, err_msg)
-                )
 
     def identify_device(self):
         answer = self.get_name()

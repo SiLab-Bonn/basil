@@ -37,7 +37,6 @@ class Serial(TransferLayer):
         except TypeError as e:
             logger.debug(e)
         self.timeout = self._init.get("timeout", None)  # timeout of 0 returns immediately
-        # perhaps we should raise a timeout error in case the timeout is exceeded.
 
         # make interface compatible with other transfer layers (visa)
         if "baud_rate" in self._init.keys():
@@ -122,14 +121,12 @@ class Serial(TransferLayer):
         offset, data_length = parse_ieee_block_header(data)
 
         # allow support for instruments that do not report the block length
-        if data_length >= 0:
-            pass
-        elif data_points > 0:
-            data_length = int(data_points * struct.calcsize(datatype))
-        else:
-            data_length = None
-
-        # data_length = data_length if data_length >= 0 else data_points *struct.calcsize(datatype)
+        if data_length < 0:
+            # data_length >= 0 => everything is fine.
+            if data_points > 0:
+                data_length = int(data_points * struct.calcsize(datatype))
+            else:
+                data_length = None
 
         if data_length is None:
             expected_length = -1
