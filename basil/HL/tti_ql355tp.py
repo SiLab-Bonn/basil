@@ -21,9 +21,29 @@ class ttiQl355tp(HardwareLayer):
 
     def init(self):
         super(ttiQl355tp, self).init()
+        if self.version is None:
+            self.version = "1.6"
+        if "vendor_key" not in self._init:
+            self._init["vendor_key"] = "THURLBY-THANDAR"
+        if "device_key" not in self._init:
+            self._init["device_key"] = "QL355TP"
+
+        # give it some time and check whether it is the correct device
+        time.sleep(2)
+        self.identify_device()
+
+    @property
+    def id_name(self):
+        return "{vendor},{device},0,{version}".format(
+            vendor=self._init["vendor_key"], device=self._init["device_key"], version=self.version
+        )
 
     def reinit(self):
         self._intf.init()
+
+        # give it some time and check whether it is the correct device connected
+        time.sleep(2)
+        self.identify_device()
 
     def write(self, command):
         self._intf.write(command)
@@ -95,3 +115,26 @@ class ttiQl355tp(HardwareLayer):
     def reset_trip(self):
         cmd = "TRIPRST"
         self.write(cmd)
+
+    def identify_device(self):
+        cmd = "*IDN?"
+        answer = self.ask(command=cmd)
+        if answer != self.id_name:
+            raise ValueError("The identified device '%s'n is not the requested one: '%s'", answer, self.id_name)
+        return answer
+
+    def close(self):
+        """
+        Closes the TTI device with respect to the Basil framework.
+
+        .. caution::
+           Closing the Basil by using this method, will switch all TTI outputs and therefore the setup off.
+
+        """
+        # make sure all the outputs are off and the device is set back to local mode
+        from warnings import warn
+
+        warn("Closing the TTI device will switch all outputs and therefore the setup off.")
+        self.set_enable(0, channel="ALL")
+        self.write("LOCAL")
+        super(ttiQl355tp, self).close()
