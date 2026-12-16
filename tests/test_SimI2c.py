@@ -73,6 +73,7 @@ class TestSimS2C(unittest.TestCase):
             exept = True
 
         self.assertEqual(exept, True)
+        self.chip["i2c"].write(0x92, [])
 
     def tearDown(self):
         self.chip.close()  # let it close connection and stop simulator

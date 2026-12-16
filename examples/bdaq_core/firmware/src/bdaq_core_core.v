@@ -23,13 +23,18 @@ module bdaq_core_core(
         output reg          FIFO_VALID,
         output reg [31:0]   FIFO_DATA,
 
-        output wire [7:0]   GPIO
+        output wire [7:0]   GPIO,
+        input  wire         I2C_CLK,
+        inout  wire         I2C_SDA,
+        output wire         I2C_SCL
     );
 
 
     /* -------  MODULE ADREESSES  ------- */
     localparam GPIO_BASEADDR = 32'h1000;
     localparam GPIO_HIGHADDR = 32'h101f;
+    localparam I2C_BASEADDR  = 32'h1020;
+    localparam I2C_HIGHADDR  = 32'h103f;
 
 
     /* -------  USER MODULES  ------- */
@@ -51,6 +56,24 @@ module bdaq_core_core(
 
     wire EN;
     assign EN = GPIO[0];
+
+
+    i2c #(
+        .BASEADDR(I2C_BASEADDR),
+        .HIGHADDR(I2C_HIGHADDR),
+        .MEM_BYTES(34)
+    ) i_i2c (
+        .BUS_CLK(BUS_CLK),
+        .BUS_RST(BUS_RST),
+        .BUS_ADD(BUS_ADD),
+        .BUS_DATA(BUS_DATA[7:0]),
+        .BUS_RD(BUS_RD),
+        .BUS_WR(BUS_WR),
+        .I2C_CLK(I2C_CLK),
+        .I2C_SDA(I2C_SDA),
+        .I2C_SCL(I2C_SCL)
+    );
+
 
     reg [31:0] FIFO_DATA_REG = 0;
 

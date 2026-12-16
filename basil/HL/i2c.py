@@ -92,6 +92,8 @@ class i2c(RegisterHardwareLayer):
     def write(self, addr, data):
         """Write access.
 
+        An empty data sequence performs an address-only I2C transaction.
+
         :param addr: i2c slave address
         :type addr: char
         :param data: array/list of bytes

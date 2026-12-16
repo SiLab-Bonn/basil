@@ -12,23 +12,27 @@
 `include "utils/bus_to_ip.v"
 `include "gpio/gpio_core.v"
 `include "gpio/gpio.v"
+`include "i2c/i2c.v"
+`include "i2c/i2c_core.v"
+`include "utils/clock_divider.v"
 
 
 module bdaq_core(
-        input wire RESET_N,
-        input wire clkin,
+    input wire RESET_N,
+    input wire clkin,
 
-        output wire [3:0] rgmii_txd,
-        output wire rgmii_tx_ctl,
-        output wire rgmii_txc,
-        input wire [3:0] rgmii_rxd,
-        input wire rgmii_rx_ctl,
-        input wire rgmii_rxc,
-        output wire mdio_phy_mdc,
-        inout wire mdio_phy_mdio,
-        output wire phy_rst_n,
-
-        output wire [7:0] LED
+    output wire [3:0] rgmii_txd,
+    output wire rgmii_tx_ctl,
+    output wire rgmii_txc,
+    input wire [3:0] rgmii_rxd,
+    input wire rgmii_rx_ctl,
+    input wire rgmii_rxc,
+    output wire mdio_phy_mdc,
+    inout wire mdio_phy_mdio,
+    output wire phy_rst_n,
+	inout wire I2C_SDA,
+	output wire I2C_SCL,        
+    output wire [7:0] LED
     );
 
     wire RST;
@@ -271,6 +275,17 @@ module bdaq_core(
 
 
     wire [7:0] GPIO;
+    
+    wire I2C_CLK;  // 100 kHz, divide down from 40MHz BUS_CLK
+    clock_divider #(
+        .DIVISOR(400)
+    ) i_clock_divisor_i2c (
+        .CLK(BUS_CLK),
+        .RESET(1'b0),
+        .CE(),
+        .CLOCK(I2C_CLK)
+    );
+
 
     bdaq_core_core i_bdaq_core_core(
         .RESET_N(RESET_N),
@@ -288,7 +303,9 @@ module bdaq_core(
         .FIFO_READY(!fifo_full && fifo_next),
         .FIFO_DATA(FIFO_DATA),
         .FIFO_VALID(fifo_write),
-
+        .I2C_CLK(I2C_CLK),
+	    .I2C_SDA(I2C_SDA),
+	    .I2C_SCL(I2C_SCL),
         .GPIO(GPIO)
     );
 

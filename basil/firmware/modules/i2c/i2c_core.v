@@ -192,7 +192,9 @@ always @(*) begin
                 next_state = STATE_AACK;
         STATE_AACK:
             if(SDA_READBACK==0) begin
-                if(CONF_MODE)
+                if(CONF_SIZE==0)
+                    next_state = STATE_STOP;
+                else if(CONF_MODE)
                     next_state = STATE_DATA_R;
                 else
                     next_state = STATE_DATA_W;

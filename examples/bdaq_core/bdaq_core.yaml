@@ -27,6 +27,12 @@ hw_drivers:
     base_addr : 0x200000000
     base_data_addr : 0x100000000
 
+  - name      : I2C_DRV
+    type      : i2c
+    interface : intf
+    base_addr : 0x1020
+    size      : 34
+
 registers:
   - name        : CONTROL
     type        : StdRegister
